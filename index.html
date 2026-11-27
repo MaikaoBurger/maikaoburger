@@ -7976,16 +7976,29 @@
             if (isSpinningLouca) return;
             const ciclo = getEffectiveLoucaCiclo();
             if (ciclo.includes(name)) {
-                alert(`🧼 ${name} já lavou a louça nesta rodada!\n\nEle(a) está livre do sorteio até que todos os outros funcionários completem suas vezes.`);
+                alert(`🧼 ${name} já lavou a louça nesta rodada!\n\nEle(a) está livre do sorteio até que todos os outros funcionários disponíveis completem suas vezes.`);
                 return;
             }
             if (loucaAtivos.includes(name)) {
-                const candidatos = loucaAtivos.filter(n => !ciclo.includes(n));
-                if (candidatos.length <= 1 && candidatos.includes(name)) {
-                    alert('Precisa ter pelo menos 1 funcionário elegível para o sorteio.');
+                const remainingAtivos = loucaAtivos.filter(n => n !== name);
+                const remainingCandidatos = remainingAtivos.filter(n => !ciclo.includes(n));
+
+                // Se a rodada já está zerada e tentarem tirar absolutamente todo mundo da loja:
+                if (ciclo.length === 0 && remainingCandidatos.length === 0) {
+                    alert('Precisa ter pelo menos 1 funcionário participando do sorteio de hoje.');
                     return;
                 }
-                loucaAtivos = loucaAtivos.filter(n => n !== name);
+
+                // Se ainda havia gente que já lavou no ciclo e a última pessoa que faltava lavar hoje está no Caixa ou de Folga:
+                // Mantém quem foi desmarcado hoje fora do sorteio (Folga/Caixa) e conclui/zera a rodada automaticamente para liberar os demais!
+                if (ciclo.length > 0 && remainingCandidatos.length === 0) {
+                    loucaAtivos = remainingAtivos.length > 0 ? remainingAtivos : NOMES_LOUCA.filter(n => n !== name);
+                    saveLoucaCiclo([]);
+                    renderSorteioLoucaUI();
+                    return;
+                }
+
+                loucaAtivos = remainingAtivos;
             } else {
                 loucaAtivos.push(name);
             }
@@ -8141,7 +8154,7 @@
                             <span style="font-size: 11px; color: var(--primary); font-weight: 800;">${candidatos.length} concorrendo</span>
                         </div>
                         <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">
-                            Toque para marcar <strong>Folga</strong> (quem já lavou está dispensado):
+                            Toque para marcar <strong>Folga</strong> ou <strong>Caixa</strong> (quem já lavou está dispensado):
                         </div>
                         <div class="louca-chips-grid">
                             ${NOMES_LOUCA.map(nome => {
@@ -8167,7 +8180,7 @@
                                             <span>${active ? '🎯' : '💤'}</span>
                                             <span>${displayChip}</span>
                                         </div>
-                                        ${active ? '<span class="louca-chip-badge-concorrendo">NO SORTEIO</span>' : '<span class="louca-chip-badge-folga">FOLGA</span>'}
+                                        ${active ? '<span class="louca-chip-badge-concorrendo">NO SORTEIO</span>' : '<span class="louca-chip-badge-folga">FOLGA / CAIXA</span>'}
                                     </div>
                                 `;
                             }).join('')}
